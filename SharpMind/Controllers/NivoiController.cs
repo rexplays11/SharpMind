@@ -22,7 +22,7 @@ namespace SharpMindApi.Controllers
         // INDEX METODA (Prikaz i upravljanje listom)
 
         // GET: /Nivoi
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try
@@ -68,7 +68,7 @@ namespace SharpMindApi.Controllers
         }
 
         // CREATE METODE (Kreiranje novog nivoa)
-
+         [Authorize(Roles = "Admin")]
         // GET: /Nivoi/Create
         public IActionResult Create()
         {
@@ -78,6 +78,7 @@ namespace SharpMindApi.Controllers
         // POST: /Nivoi/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Create(Nivo nivo)
         {
             if (nivo.NazivNivoa != null)
@@ -114,6 +115,7 @@ namespace SharpMindApi.Controllers
         // EDIT METODE (Izmena postojećeg nivoa)
 
         // GET: /Nivoi/Edit/5
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(int id)
         {
             try
@@ -132,6 +134,7 @@ namespace SharpMindApi.Controllers
         // POST: /Nivoi/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(Nivo nivo)
         {
             if (nivo.NazivNivoa != null)
@@ -170,7 +173,8 @@ namespace SharpMindApi.Controllers
         }
 
         // GET: /Nivoi/Details/5
-        [Authorize]
+        [Authorize(Roles = "Admin")]
+
         public IActionResult Details(int id)
         {
             try
@@ -190,7 +194,8 @@ namespace SharpMindApi.Controllers
 
         // POST: /Nivoi/Delete/5
         [HttpPost]
-        [ValidateAntiForgeryToken] 
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Delete(int id)
         {
             try

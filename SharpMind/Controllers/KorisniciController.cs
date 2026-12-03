@@ -24,7 +24,7 @@ namespace SharpMindApi.Controllers
         }
 
         // INDEX: Prikaz i upravljanje listom korisnika 
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try
@@ -123,7 +123,7 @@ namespace SharpMindApi.Controllers
             return View(korisnik);
         }
 
-        // EDIT: Izmena korisnika (Admin ili Profesor za sebe/svoje studente)
+
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int id)
         {
@@ -174,7 +174,7 @@ namespace SharpMindApi.Controllers
 
             UkloniNavigacionePropertijeIzModela();
 
-            // Ako lozinka nije uneta prilikom izmene, uklanjamo je iz ModelState-a da ne bi blokirala čuvanje
+
             if (string.IsNullOrWhiteSpace(model.KorisnikLozinka))
             {
                 ModelState.Remove(nameof(Korisnik.KorisnikLozinka));
@@ -271,8 +271,26 @@ namespace SharpMindApi.Controllers
         {
             try
             {
-                var korisnik = await _context.Korisnici.FindAsync(id);
+                var ulogovaniKorisnik = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+                if (ulogovaniKorisnik == null) return Forbid();
+
+                var korisnik = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .FirstOrDefaultAsync(k => k.KorisnikId == id);
                 if (korisnik == null) return NotFound();
+
+                bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                if (!isAdmin)
+                {
+                    bool jeNjegovStudent = korisnik.ProfesorId == ulogovaniKorisnik.KorisnikId
+                        && korisnik.Uloga?.UlogaNaziv == "Student";
+                    if (!jeNjegovStudent)
+                    {
+                        return Forbid();
+                    }
+                }
 
                 var korisnikoviKvizovi = await _context.Kvizovi
                     .Where(k => k.KorisnikId == id)
@@ -547,7 +565,6 @@ namespace SharpMindApi.Controllers
                 return View(new List<Korisnik>());
             }
         }
-
         // GET: Korisnici/Azuriranje/5
         [HttpGet]
         public async Task<IActionResult> Azuriranje(int? id)
@@ -560,21 +577,27 @@ namespace SharpMindApi.Controllers
 
             if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
 
-            // Stroga zabrana za SVE uloge (Admin, Profesor, Student): svako može da menja samo svoj ID
             if (trenutniKorisnik.KorisnikId != id.Value)
             {
                 return Forbid();
             }
 
-            var korisnik = await _context.Korisnici.FindAsync(id);
+            var korisnik = await _context.Korisnici
+                .Include(k => k.Uloga)
+                .Include(k => k.Nivo)
+                .FirstOrDefaultAsync(k => k.KorisnikId == id.Value);
             if (korisnik == null) return NotFound();
 
-            ViewBag.Uloge = await _context.Uloge.ToListAsync();
-            ViewBag.Nivoi = await _context.Nivoi.ToListAsync();
-            ViewBag.Profesori = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .Where(k => k.Uloga.UlogaNaziv == "Profesor" && k.KorisnikId != id)
-                .ToListAsync();
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+
+            ViewBag.Uloge = isAdmin ? await _context.Uloge.ToListAsync() : new List<Uloga>();
+            ViewBag.Nivoi = isAdmin ? await _context.Nivoi.ToListAsync() : new List<Nivo>();
+            ViewBag.Profesori = isAdmin
+                ? await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .Where(k => k.Uloga.UlogaNaziv == "Profesor" && k.KorisnikId != id)
+                    .ToListAsync()
+                : new List<Korisnik>();
 
             return View(korisnik);
         }
@@ -589,14 +612,18 @@ namespace SharpMindApi.Controllers
 
             if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
 
-            // Stroga zabrana u POST metodi za SVE uloge: sprečava izmenu tuđeg naloga slanjem drugog ID-ja
             if (trenutniKorisnik.KorisnikId != model.KorisnikId)
             {
                 return Forbid();
             }
 
-            var korisnikIzBaze = await _context.Korisnici.FindAsync(model.KorisnikId);
+            var korisnikIzBaze = await _context.Korisnici
+                .Include(k => k.Uloga)
+                .Include(k => k.Nivo)
+                .FirstOrDefaultAsync(k => k.KorisnikId == model.KorisnikId);
             if (korisnikIzBaze == null) return NotFound();
+
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
 
             bool promenjenoIme = !string.Equals(korisnikIzBaze.KorisnikIme, model.KorisnikIme?.Trim(), StringComparison.Ordinal);
             bool promenjenaLozinka = !string.IsNullOrWhiteSpace(model.KorisnikLozinka);
@@ -609,22 +636,22 @@ namespace SharpMindApi.Controllers
                 korisnikIzBaze.KorisnikLozinka = passwordHasher.HashPassword(korisnikIzBaze, model.KorisnikLozinka);
             }
 
-            if (User.IsInRole("Profesor") || User.IsInRole("Admin"))
+            if (isAdmin)
             {
                 korisnikIzBaze.NivoId = model.NivoId;
                 korisnikIzBaze.UkupnoPoena = model.UkupnoPoena;
-            }
-            if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Admin"))
-            {
                 korisnikIzBaze.UlogaId = model.UlogaId;
                 korisnikIzBaze.ProfesorId = model.ProfesorId;
+                if (model.KorisnikDatumRegistracije != default)
+                {
+                    korisnikIzBaze.KorisnikDatumRegistracije = model.KorisnikDatumRegistracije;
+                }
             }
 
             try
             {
                 _context.Update(korisnikIzBaze);
                 await _context.SaveChangesAsync();
-
 
                 if (promenjenoIme || promenjenaLozinka)
                 {
@@ -636,56 +663,68 @@ namespace SharpMindApi.Controllers
             }
             catch (Exception)
             {
-                ViewBag.Uloge = await _context.Uloge.ToListAsync();
-                ViewBag.Nivoi = await _context.Nivoi.ToListAsync();
-                ViewBag.Profesori = await _context.Korisnici
-                    .Include(k => k.Uloga)
-                    .Where(k => k.Uloga.UlogaNaziv == "Profesor" && k.KorisnikId != model.KorisnikId)
-                    .ToListAsync();
+                ViewBag.Uloge = isAdmin ? await _context.Uloge.ToListAsync() : new List<Uloga>();
+                ViewBag.Nivoi = isAdmin ? await _context.Nivoi.ToListAsync() : new List<Nivo>();
+                ViewBag.Profesori = isAdmin
+                    ? await _context.Korisnici
+                        .Include(k => k.Uloga)
+                        .Where(k => k.Uloga.UlogaNaziv == "Profesor" && k.KorisnikId != model.KorisnikId)
+                        .ToListAsync()
+                    : new List<Korisnik>();
 
-                return View(model);
+                return View(korisnikIzBaze);
             }
         }
-
-        // STUDENT EDIT
-        [Authorize(Roles = "Admin, Profesor")]
         [HttpGet]
-        public async Task<IActionResult> StudentEdit(int? id)
+        [Authorize(Roles = "Admin, Profesor")]
+        public async Task<IActionResult> StudentEdit(int id)
         {
-            if (id == null) return NotFound();
-
-            var korisnik = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .Include(k => k.Nivo)
-                .Include(k => k.Profesor)
-                .FirstOrDefaultAsync(k => k.KorisnikId == id);
-
-            if (korisnik == null || korisnik.Uloga?.UlogaNaziv != "Student")
+            try
             {
-                return NotFound();
+                var ulogovaniKorisnik = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+
+                if (ulogovaniKorisnik == null) return RedirectToAction("Login", "Account");
+
+                var student = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .Include(k => k.Nivo)
+                    .FirstOrDefaultAsync(k => k.KorisnikId == id);
+
+                if (student == null) return NotFound();
+
+                bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool jeNjegovStudent = student.ProfesorId == ulogovaniKorisnik.KorisnikId
+                    && student.Uloga?.UlogaNaziv == "Student";
+                if (!isAdmin && !jeNjegovStudent)
+                {
+                    return Forbid();
+                }
+
+                student.KorisnikLozinka = string.Empty;
+
+                ViewBag.Uloge = isAdmin
+                    ? await _context.Uloge.ToListAsync()
+                    : await _context.Uloge.Where(u => u.UlogaNaziv == "Student").ToListAsync();
+                ViewBag.Nivoi = await _context.Nivoi.OrderBy(n => n.GranicniPoeniNivoa).ToListAsync();
+                ViewBag.Profesori = isAdmin
+                    ? await _context.Korisnici
+                        .Include(k => k.Uloga)
+                        .Where(k => k.Uloga.UlogaNaziv == "Profesor")
+                        .ToListAsync()
+                    : await _context.Korisnici
+                        .Include(k => k.Uloga)
+                        .Where(k => k.KorisnikId == ulogovaniKorisnik.KorisnikId)
+                        .ToListAsync();
+
+                return View(student);
             }
-
-            var ulogovaniKorisnik = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
-
-            if (ulogovaniKorisnik == null) return RedirectToAction("Login", "Account");
-
-            bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
-
-            if (!isAdmin && korisnik.ProfesorId != ulogovaniKorisnik.KorisnikId)
+            catch (Exception)
             {
-                return Forbid();
+                ViewBag.Error = "Došlo je do sistemske greške pri učitavanju studenta.";
+                return RedirectToAction("ListaStudenata");
             }
-
-            ViewBag.Uloge = await _context.Uloge.ToListAsync();
-            ViewBag.Nivoi = await _context.Nivoi.ToListAsync();
-            ViewBag.Profesori = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .Where(k => k.Uloga.UlogaNaziv == "Profesor")
-                .ToListAsync();
-
-            return View(korisnik);
         }
 
         [HttpPost]
@@ -695,16 +734,6 @@ namespace SharpMindApi.Controllers
         {
             if (id != model.KorisnikId) return BadRequest();
 
-            var korisnikIzBaze = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .Include(k => k.Nivo)
-                .FirstOrDefaultAsync(k => k.KorisnikId == id);
-
-            if (korisnikIzBaze == null || korisnikIzBaze.Uloga?.UlogaNaziv != "Student")
-            {
-                return NotFound();
-            }
-
             var ulogovaniKorisnik = await _context.Korisnici
                 .Include(k => k.Uloga)
                 .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
@@ -713,71 +742,120 @@ namespace SharpMindApi.Controllers
 
             bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
 
-            if (!isAdmin && korisnikIzBaze.ProfesorId != ulogovaniKorisnik.KorisnikId)
+            try
             {
-                return Forbid();
-            }
+                var studentIzBaze = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .Include(k => k.Nivo)
+                    .FirstOrDefaultAsync(k => k.KorisnikId == id);
 
-            UkloniNavigacionePropertijeIzModela();
+                if (studentIzBaze == null) return NotFound();
 
-            if (string.IsNullOrWhiteSpace(model.KorisnikLozinka))
-            {
-                ModelState.Remove(nameof(Korisnik.KorisnikLozinka));
-            }
-
-            korisnikIzBaze.KorisnikIme = model.KorisnikIme;
-            if (!string.IsNullOrWhiteSpace(model.KorisnikLozinka))
-            {
-                var passwordHasher = new PasswordHasher<Korisnik>();
-                korisnikIzBaze.KorisnikLozinka = passwordHasher.HashPassword(korisnikIzBaze, model.KorisnikLozinka);
-            }
-
-            korisnikIzBaze.NivoId = model.NivoId;
-            korisnikIzBaze.UkupnoPoena = model.UkupnoPoena;
-
-            if (isAdmin)
-            {
-                korisnikIzBaze.UlogaId = model.UlogaId;
-                korisnikIzBaze.ProfesorId = model.ProfesorId;
-            }
-
-            var izabraniNivo = await _context.Nivoi.FindAsync(model.NivoId);
-            if (izabraniNivo != null)
-            {
-                if (model.UkupnoPoena > izabraniNivo.GranicniPoeniNivoa)
+                bool jeNjegovStudent = studentIzBaze.ProfesorId == ulogovaniKorisnik.KorisnikId
+                    && studentIzBaze.Uloga?.UlogaNaziv == "Student";
+                if (!isAdmin && !jeNjegovStudent)
                 {
-                    ModelState.AddModelError("UkupnoPoena", $"Maksimalno dozvoljeno poena za nivo '{izabraniNivo.NazivNivoa}' je {izabraniNivo.GranicniPoeniNivoa}.");
+                    return Forbid();
                 }
-            }
 
-            if (ModelState.IsValid)
-            {
-                try
+                if (!isAdmin)
                 {
-                    _context.Update(korisnikIzBaze);
-                    await _context.SaveChangesAsync();
-                    return RedirectToAction(nameof(ListaStudenata));
+                    var studentUloga = await _context.Uloge.FirstOrDefaultAsync(u => u.UlogaNaziv == "Student");
+                    if (studentUloga != null) model.UlogaId = studentUloga.UlogaId;
+
+                    model.ProfesorId = studentIzBaze.ProfesorId;
+                    model.KorisnikDatumRegistracije = studentIzBaze.KorisnikDatumRegistracije;
+                    ModelState.Remove(nameof(model.KorisnikDatumRegistracije));
                 }
-                catch (DbUpdateConcurrencyException)
+
+                if (string.IsNullOrWhiteSpace(model.KorisnikLozinka))
                 {
-                    if (!await KorisnikPostojiAsync(korisnikIzBaze.KorisnikId))
+                    ModelState.Remove(nameof(model.KorisnikLozinka));
+                }
+
+                UkloniNavigacionePropertijeIzModela();
+
+                if (await _context.Korisnici.AnyAsync(k => k.KorisnikIme == model.KorisnikIme && k.KorisnikId != id))
+                {
+                    ModelState.AddModelError("KorisnikIme", "Ovo korisničko ime je već zauzeto. Izaberite drugo.");
+                }
+
+                var sviNivoiPoredjani = await _context.Nivoi.OrderBy(n => n.GranicniPoeniNivoa).ToListAsync();
+                var nivoIzBaze = sviNivoiPoredjani.FirstOrDefault(n => n.NivoId == model.NivoId);
+
+                if (nivoIzBaze != null)
+                {
+                    if (model.UkupnoPoena > nivoIzBaze.GranicniPoeniNivoa)
                     {
-                        return NotFound();
+                        ModelState.AddModelError("UkupnoPoena", $"Maksimalno dozvoljeno za nivo '{nivoIzBaze.NazivNivoa}' je {nivoIzBaze.GranicniPoeniNivoa} poena.");
                     }
-                    ModelState.AddModelError("", "Došlo je do konflikta pri izmeni. Osvežite stranicu.");
+
+                    int trenutniIndeks = sviNivoiPoredjani.IndexOf(nivoIzBaze);
+                    if (trenutniIndeks > 0)
+                    {
+                        var prethodniNivo = sviNivoiPoredjani[trenutniIndeks - 1];
+                        int minimalnoPotrebno = prethodniNivo.GranicniPoeniNivoa + 1;
+
+                        if (model.UkupnoPoena < minimalnoPotrebno)
+                        {
+                            ModelState.AddModelError("UkupnoPoena", $"Za nivo '{nivoIzBaze.NazivNivoa}' potrebno je najmanje {minimalnoPotrebno} poena.");
+                        }
+                    }
                 }
-                catch (Exception)
+
+                if (ModelState.IsValid)
                 {
-                    ModelState.AddModelError("", "Greška pri čuvanju izmena u bazi podataka.");
+                    studentIzBaze.KorisnikIme = model.KorisnikIme?.Trim();
+                    studentIzBaze.NivoId = model.NivoId;
+                    studentIzBaze.UkupnoPoena = model.UkupnoPoena;
+
+                    if (isAdmin)
+                    {
+                        studentIzBaze.UlogaId = model.UlogaId;
+                        studentIzBaze.ProfesorId = model.ProfesorId;
+                        if (model.KorisnikDatumRegistracije != default)
+                        {
+                            studentIzBaze.KorisnikDatumRegistracije = model.KorisnikDatumRegistracije;
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(model.KorisnikLozinka))
+                    {
+                        var passwordHasher = new PasswordHasher<Korisnik>();
+                        studentIzBaze.KorisnikLozinka = passwordHasher.HashPassword(studentIzBaze, model.KorisnikLozinka);
+                    }
+
+                    _context.Update(studentIzBaze);
+                    await _context.SaveChangesAsync();
+                    return RedirectToAction("ListaStudenata");
                 }
+
+                model.Uloga = studentIzBaze.Uloga;
+                model.Nivo = nivoIzBaze ?? studentIzBaze.Nivo;
+                model.KorisnikLozinka = string.Empty;
+            }
+            catch (Exception)
+            {
+                ModelState.AddModelError("", "Sistemska greška prilikom izmene studenta.");
             }
 
-            ViewBag.Uloge = await _context.Uloge.ToListAsync();
-            ViewBag.Nivoi = await _context.Nivoi.ToListAsync();
-            ViewBag.Profesori = await _context.Korisnici
-                .Include(k => k.Uloga)
-                .Where(k => k.Uloga.UlogaNaziv == "Profesor")
-                .ToListAsync();
+            try
+            {
+                ViewBag.Uloge = isAdmin
+                    ? await _context.Uloge.ToListAsync()
+                    : await _context.Uloge.Where(u => u.UlogaNaziv == "Student").ToListAsync();
+                ViewBag.Nivoi = await _context.Nivoi.OrderBy(n => n.GranicniPoeniNivoa).ToListAsync();
+                ViewBag.Profesori = isAdmin
+                    ? await _context.Korisnici
+                        .Include(k => k.Uloga)
+                        .Where(k => k.Uloga.UlogaNaziv == "Profesor")
+                        .ToListAsync()
+                    : await _context.Korisnici
+                        .Include(k => k.Uloga)
+                        .Where(k => k.KorisnikId == ulogovaniKorisnik.KorisnikId)
+                        .ToListAsync();
+            }
+            catch { }
 
             return View(model);
         }
@@ -791,6 +869,12 @@ namespace SharpMindApi.Controllers
 
             try
             {
+                var ulogovaniKorisnik = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+
+                if (ulogovaniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var student = await _context.Korisnici
                     .Include(k => k.Uloga)
                     .Include(k => k.Nivo)
@@ -799,16 +883,14 @@ namespace SharpMindApi.Controllers
 
                 if (student == null) return NotFound();
 
-                var ulogovaniKorisnik = await _context.Korisnici
-                    .Include(k => k.Uloga)
-                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+                bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Profesor";
+                bool jeNjegovStudent = student.ProfesorId == ulogovaniKorisnik.KorisnikId
+                    && student.Uloga?.UlogaNaziv == "Student";
 
-                if (ulogovaniKorisnik != null && ulogovaniKorisnik.Uloga?.UlogaNaziv == "Profesor")
+                if (!isAdmin && (!isProfesor || !jeNjegovStudent))
                 {
-                    if (student.ProfesorId != ulogovaniKorisnik.KorisnikId)
-                    {
-                        return Forbid();
-                    }
+                    return Forbid();
                 }
 
                 return View(student);
@@ -828,6 +910,12 @@ namespace SharpMindApi.Controllers
         {
             try
             {
+                var ulogovaniKorisnik = await _context.Korisnici
+                    .Include(k => k.Uloga)
+                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+
+                if (ulogovaniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var student = await _context.Korisnici
                     .Include(k => k.Uloga)
                     .FirstOrDefaultAsync(k => k.KorisnikId == id);
@@ -837,16 +925,14 @@ namespace SharpMindApi.Controllers
                     return NotFound();
                 }
 
-                var ulogovaniKorisnik = await _context.Korisnici
-                    .Include(k => k.Uloga)
-                    .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
+                bool isAdmin = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = ulogovaniKorisnik.Uloga?.UlogaNaziv == "Profesor";
+                bool jeNjegovStudent = student.ProfesorId == ulogovaniKorisnik.KorisnikId
+                    && student.Uloga?.UlogaNaziv == "Student";
 
-                if (ulogovaniKorisnik != null && ulogovaniKorisnik.Uloga?.UlogaNaziv == "Profesor")
+                if (!isAdmin && (!isProfesor || !jeNjegovStudent))
                 {
-                    if (student.ProfesorId != ulogovaniKorisnik.KorisnikId)
-                    {
-                        return Forbid();
-                    }
+                    return Forbid();
                 }
 
                 var korisnikoviKvizovi = await _context.Kvizovi

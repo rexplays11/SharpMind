@@ -36,6 +36,7 @@ namespace SharpMindApi.Controllers
         // INDEX METODA (Prikaz i upravljanje listom)
 
         // GET: /Odgovori
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try
@@ -87,6 +88,7 @@ namespace SharpMindApi.Controllers
         // CREATE METODE (Kreiranje novog odgovora)
 
         // GET: /Odgovori/Create
+        [Authorize(Roles = "Admin")]
         public IActionResult Create(int? pitanjeId)
         {
             if (pitanjeId.HasValue && !MozeDaMenjaPitanje(pitanjeId.Value))
@@ -108,6 +110,7 @@ namespace SharpMindApi.Controllers
         // POST: /Odgovori/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Create(Odgovor odgovor)
         {
             ModelState.Remove("Pitanje");
@@ -149,6 +152,7 @@ namespace SharpMindApi.Controllers
         // EDIT METODE (Izmena postojećeg odgovora)
 
         // GET: /Odgovori/Edit/5
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(int id)
         {
             try
@@ -174,6 +178,7 @@ namespace SharpMindApi.Controllers
         // POST: /Odgovori/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(Odgovor odgovor)
         {
             ModelState.Remove("Pitanje");
@@ -223,6 +228,7 @@ namespace SharpMindApi.Controllers
         }
 
         // GET: /Odgovori/Details/5
+        [Authorize(Roles = "Admin")]
         public IActionResult Details(int id)
         {
             try
@@ -249,6 +255,7 @@ namespace SharpMindApi.Controllers
         // POST: /Odgovori/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public IActionResult Delete(int id)
         {
             try
@@ -276,6 +283,7 @@ namespace SharpMindApi.Controllers
         }
 
         // GET: /Odgovori/Izmena/5
+        [Authorize(Roles = "Admin, Profesor")]
         public IActionResult Izmena(int id)
         {
             try
@@ -305,6 +313,7 @@ namespace SharpMindApi.Controllers
 
         // POST: /Odgovori/Izmena/5
         [HttpPost]
+        [Authorize(Roles = "Admin, Profesor")]
         [ValidateAntiForgeryToken]
         public IActionResult Izmena(Odgovor odg)
         {
@@ -353,6 +362,7 @@ namespace SharpMindApi.Controllers
         }
 
         // GET: /Odgovori/NoviOdgovor
+        [Authorize(Roles = "Admin, Profesor")]
         public IActionResult NoviOdgovor(int? pitanjeId)
         {
             try
@@ -387,12 +397,13 @@ namespace SharpMindApi.Controllers
 
         // POST: /Odgovori/NoviOdgovor
         [HttpPost]
+        [Authorize(Roles = "Admin, Profesor")]
         [ValidateAntiForgeryToken]
         public IActionResult NoviOdgovor(Odgovor odgovor)
         {
             ModelState.Remove("Pitanje");
 
-            if (!MozeDaMenjaPitanje(odgovor.PitanjeId))
+            if (odgovor.PitanjeId <= 0 || !MozeDaMenjaPitanje(odgovor.PitanjeId))
             {
                 return Forbid();
             }
@@ -437,6 +448,7 @@ namespace SharpMindApi.Controllers
         }
 
         // GET: /Odgovori/IzmenaOdgovora/5
+        [Authorize(Roles = "Admin, Profesor")]
         public IActionResult IzmenaOdgovora(int id)
         {
             try
@@ -463,6 +475,7 @@ namespace SharpMindApi.Controllers
 
         // POST: /Odgovori/IzmenaOdgovora
         [HttpPost]
+        [Authorize(Roles = "Admin, Profesor")]
         [ValidateAntiForgeryToken]
         public IActionResult IzmenaOdgovora(Odgovor odgovor)
         {
@@ -521,6 +534,7 @@ namespace SharpMindApi.Controllers
 
         // POST: /Odgovori/ObrisiOdgovor/5
         [HttpPost]
+        [Authorize(Roles = "Admin, Profesor")]
         [ValidateAntiForgeryToken]
         public IActionResult ObrisiOdgovor(int id)
         {

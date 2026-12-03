@@ -7,8 +7,11 @@
     string siva = "#f8f9fa";
 
     int korisnikNivo = ViewBag.KorisnikNivoId ?? 1;
+    bool isAdmin = ViewBag.IsAdmin == true || User.IsInRole("Admin");
+    bool isProfesor = User.IsInRole("Profesor");
+    int? trenutniKorisnikId = ViewBag.TrenutniKorisnikId as int?;
 
-    bool jeMenadzer = User.IsInRole("Admin") || User.IsInRole("Profesor");
+    bool jeMenadzer = isAdmin || isProfesor;
 }
 
 <style>
@@ -76,7 +79,7 @@
         opacity: 0.75;
         background-color: #f8f9fa !important;
         border: 2px dashed #6c757d !important;
-        pointer-events: none; 
+        pointer-events: none;
     }
 
         .lekcija-zakljucano:hover {
@@ -85,7 +88,7 @@
         }
 
     .tekst-prošireno {
-        white-space: pre-line; 
+        white-space: pre-line;
         word-wrap: break-word;
         font-size: 1.05rem;
         line-height: 1.7;
@@ -180,6 +183,7 @@
                                             @foreach (var lekcija in sub.Lekcije)
                                             {
                                                 bool zakljucano = !jeMenadzer && (lekcija.NivoId > korisnikNivo);
+                                                bool mozeUpravljatiLekcijom = isAdmin || (isProfesor && trenutniKorisnikId.HasValue && lekcija.KorisnikId == trenutniKorisnikId.Value);
                                                 string cistTekst = lekcija.LekcijaTekst?.TrimStart('\r', '\n', ' ')?.Trim() ?? "";
 
                                                 <div class="card lekcija-card border-0 @(zakljucano ? "lekcija-zakljucano" : "")"
@@ -213,7 +217,7 @@
                                                             </div>
 
                                                             <div class="hstack gap-3">
-                                                                @if (jeMenadzer)
+                                                                @if (mozeUpravljatiLekcijom)
                                                                 {
                                                                     <div class="btn-group bg-white border border-2 border-dark shadow-sm" onclick="event.stopPropagation();">
                                                                         <a href="/Lekcije/PregledLekcijeIzmeni/@lekcija.LekcijaId" class="btn btn-sm btn-white">
@@ -245,35 +249,36 @@
 
                                                         @if (!zakljucano)
                                                         {
-                                                            <div class="mt-2 text-muted small snippet-area" id="snippet-@lekcija.LekcijaId">@if (!string.IsNullOrEmpty(cistTekst)){
-                                                            @(cistTekst.Length > 110 ? cistTekst.Substring(0, 110) + "..." : cistTekst)
-                                                        }
-                </div>
-
-                                                        <div class="collapse" id="tekst-lekcije-@lekcija.LekcijaId">
-                                                            <hr class="border-2 border-dark my-3">
-                                                            <div class="tekst-prošireno bg-light p-3 border-start border-4 border-primary shadow-sm">@cistTekst</div>
-
-                                                            <div class="mt-4 d-flex justify-content-between align-items-center" onclick="event.stopPropagation();">
-                                                                <span class="badge bg-dark px-3 py-2">
-                                                                    NIVO: @(lekcija.Nivo?.NazivNivoa ?? "Srednji")
-                                                                </span>
+                                                            <div class="mt-2 text-muted small snippet-area" id="snippet-@lekcija.LekcijaId">
+                                                                @if (!string.IsNullOrEmpty(cistTekst))
+                                                                {
+                                                                    @(cistTekst.Length > 110 ? cistTekst.Substring(0, 110) + "..." : cistTekst)
+                                                                }
                                                             </div>
-                                                        </div>
-                                                    }
-                                                </div>
-                                            </div>
-                                        }
-                                    }
-                                </div>
-                            </div>
-                        }
-                    </div> 
 
+                                                            <div class="collapse" id="tekst-lekcije-@lekcija.LekcijaId">
+                                                                <hr class="border-2 border-dark my-3">
+                                                                <div class="tekst-prošireno bg-light p-3 border-start border-4 border-primary shadow-sm">@cistTekst</div>
+
+                                                                <div class="mt-4 d-flex justify-content-between align-items-center" onclick="event.stopPropagation();">
+                                                                    <span class="badge bg-dark px-3 py-2">
+                                                                        NIVO: @(lekcija.Nivo?.NazivNivoa ?? "Srednji")
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-                }
+        }
     </div>
 </div>
 

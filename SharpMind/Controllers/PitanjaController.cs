@@ -34,7 +34,7 @@ namespace SharpMindApi.Controllers
         // INDEX METODA (Prikaz i upravljanje listom)
 
         // GET: /Pitanja
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try
@@ -89,7 +89,7 @@ namespace SharpMindApi.Controllers
         // CREATE METODE (Kreiranje nova pitanja)
 
         // GET: /Pitanja/Create
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             try
@@ -106,7 +106,7 @@ namespace SharpMindApi.Controllers
         // POST: /Pitanja/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Create(Pitanje pitanje)
         {
             ModelState.Remove("Kreator");
@@ -153,7 +153,7 @@ namespace SharpMindApi.Controllers
         // EDIT METODE (Izmena postojećeg pitanja)
 
         // GET: /Pitanja/Edit/5
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(int id)
         {
             try
@@ -182,7 +182,7 @@ namespace SharpMindApi.Controllers
         // POST: /Pitanja/Edit
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(Pitanje pitanje)
         {
             ModelState.Remove("Kreator");
@@ -242,7 +242,7 @@ namespace SharpMindApi.Controllers
 
         // GET: /Pitanja/Details/5
         // Detaljan pregled jednog konkretnog pitanja. Omogućava detaljan uvid u pitanje i njegove odgovore.
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Details(int id)
         {
             try
@@ -266,9 +266,7 @@ namespace SharpMindApi.Controllers
                 TempData["Error"] = "Greška pri učitavanju detalja o pitanju.";
                 return RedirectToAction(nameof(Index));
             }
-        }
-
-        // DELETE METODA (Brisanje pitanja)
+        }// DELETE METODA (Brisanje pitanja)
         // POST: /Pitanja/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -277,16 +275,19 @@ namespace SharpMindApi.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var pitanje = _context.Pitanja
                     .Include(p => p.Odgovori)
                     .FirstOrDefault(p => p.PitanjeId == id);
 
                 if (pitanje == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && pitanje.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || pitanje.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -480,13 +481,16 @@ namespace SharpMindApi.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var pitanje = _context.Pitanja.Find(id);
                 if (pitanje == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && pitanje.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || pitanje.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -512,14 +516,22 @@ namespace SharpMindApi.Controllers
             ModelState.Remove("Odgovori");
 
             var trenutniKorisnik = GetTrenutniKorisnik();
+            if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
             var postojece = _context.Pitanja.Find(pitanje.PitanjeId);
             if (postojece == null) return NotFound();
 
-            bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+            bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-            if (!isAdmin && postojece.KorisnikId != trenutniKorisnik?.KorisnikId)
+            if (!isAdmin && (!isProfesor || postojece.KorisnikId != trenutniKorisnik.KorisnikId))
             {
                 return Forbid();
+            }
+
+            if (isProfesor)
+            {
+                pitanje.KorisnikId = postojece.KorisnikId;
             }
 
             if (pitanje != null && !string.IsNullOrWhiteSpace(pitanje.PitanjeTekst))
@@ -570,16 +582,19 @@ namespace SharpMindApi.Controllers
         {
             try
             {
+                var trenutniKorisnik = await GetTrenutniKorisnikAsync();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var pitanje = await _context.Pitanja
                     .Include(p => p.Odgovori)
                     .FirstOrDefaultAsync(p => p.PitanjeId == id);
 
                 if (pitanje == null) return NotFound();
 
-                var trenutniKorisnik = await GetTrenutniKorisnikAsync();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && pitanje.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || pitanje.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }

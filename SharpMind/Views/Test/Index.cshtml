@@ -19,6 +19,7 @@
             <form action="/Test/Submit" method="post" id="testForm">
 
                 @Html.AntiForgeryToken()
+                <input type="hidden" name="PokusajId" value="@ViewBag.PokusajId" />
 
                 @for (int i = 0; i < Model.Count; i++)
                 {
@@ -46,10 +47,10 @@
 
                                     <div class="px-3 pt-2 bg-dark">
                                         <pre class="mb-0" style="color: #569cd6; font-size: 14px; font-family: 'Consolas', monospace; line-height: 1.4;">using System;
-        public class Program
-        {
-            public static void Main()
-            {</pre>
+                public class Program
+                {
+                    public static void Main()
+                    {</pre>
                                     </div>
 
                                     <div class="position-relative bg-dark">
@@ -61,7 +62,7 @@
 
                                     <div class="px-3 pb-2 bg-dark">
                                         <pre class="mb-0" style="color: #569cd6; font-size: 14px; font-family: 'Consolas', monospace; line-height: 1.4;">    }
-        }</pre>
+                }</pre>
                                     </div>
 
                                     <div class="p-3 bg-black border-top border-secondary">
@@ -105,8 +106,8 @@
                                     }
                                 </div>
                             }
-                            
-                            
+
+
                         </div>
                     </div>
                 }
@@ -216,4 +217,4 @@
             background-color: #7aa182 !important;
             transform: translateY(-3px);
         }
-</style>
+</style></style>

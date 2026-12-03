@@ -31,6 +31,28 @@ namespace SharpMind.Controllers
             _httpClient = httpClient;
         }
 
+        private (bool Dozvoljeno, string Poruka) ProveriDozvoljenostPokusaja(int userId, DateTime sada)
+        {
+            DateTime granicaVremena = sada.AddHours(-24);
+
+            var zavrseniPokusaji24h = _context.TestPokusaji
+                .Where(tp => tp.KorisnikId == userId
+                          && tp.JeZavrsen
+                          && (tp.DatumPredaje ?? tp.DatumKreiranja) >= granicaVremena)
+                .OrderByDescending(tp => tp.DatumPredaje ?? tp.DatumKreiranja)
+                .ToList();
+
+            int brojPokusaja24h = zavrseniPokusaji24h.Count;
+            int brojPadova24h = zavrseniPokusaji24h.Count(tp => tp.JePolozen == false);
+
+            if (brojPokusaja24h >= 5 || brojPadova24h >= 3)
+            {
+                return (false, "Nemate više pokušaja za testove, sačekajte 24h da ponovo možete da radite testove.");
+            }
+
+            return (true, string.Empty);
+        }
+
         // GET: /Test/Index
         public IActionResult Index()
         {
@@ -44,6 +66,14 @@ namespace SharpMind.Controllers
 
                 var korisnik = _context.Korisnici.Find(userId);
                 if (korisnik == null) return RedirectToAction("Login", "Account");
+
+                var provera = ProveriDozvoljenostPokusaja(userId, DateTime.Now);
+                if (!provera.Dozvoljeno)
+                {
+                    ViewBag.DnevniLimitPrekoracen = true;
+                    ViewBag.NedovoljnoPitanja = provera.Poruka;
+                    return View("Rezultat");
+                }
 
                 int nivoId = korisnik.NivoId;
                 int ukupnoPotrebnoPitanja = 10 + (nivoId - 1);
@@ -79,6 +109,29 @@ namespace SharpMind.Controllers
                 }
 
                 var konacnaListaPitanja = pitanjaTrenutniNivo.Concat(ostalaPitanja).OrderBy(x => Guid.NewGuid()).ToList();
+
+                var pokusaj = new TestPokusaj
+                {
+                    KorisnikId = userId,
+                    NivoId = nivoId,
+                    DatumKreiranja = DateTime.Now,
+                    JeZavrsen = false,
+                    JePolozen = null
+                };
+
+                for (int i = 0; i < konacnaListaPitanja.Count; i++)
+                {
+                    pokusaj.Pitanja.Add(new TestPokusajPitanje
+                    {
+                        PitanjeId = konacnaListaPitanja[i].PitanjeId,
+                        RedniBroj = i + 1
+                    });
+                }
+
+                _context.TestPokusaji.Add(pokusaj);
+                _context.SaveChanges();
+
+                ViewBag.PokusajId = pokusaj.TestPokusajId;
 
                 var testModel = new List<TestPitanjeVM>();
                 foreach (var p in konacnaListaPitanja)
@@ -119,50 +172,123 @@ namespace SharpMind.Controllers
                 var korisnik = _context.Korisnici.Find(userId);
                 if (korisnik == null) return RedirectToAction("Login", "Account");
 
-                int tacniOdgovori = 0;
-                int ukupnoPitanja = 0;
-
-                var kodniKlucevi = form.Keys.Where(k => k.StartsWith("pitanje_kod_")).ToList();
-                foreach (var key in kodniKlucevi)
+                DateTime sada = DateTime.Now;
+                var provera = ProveriDozvoljenostPokusaja(userId, sada);
+                if (!provera.Dozvoljeno)
                 {
-                    ukupnoPitanja++;
-                    string formatiraniKljuc = key.Replace("pitanje_kod_", "");
-                    if (int.TryParse(formatiraniKljuc, out int pId))
-                    {
-                        string output = form[key].ToString().Trim();
-                        var tacan = _context.Odgovori.FirstOrDefault(o => o.PitanjeId == pId && o.OdgovorTacnost == true);
+                    ViewBag.DnevniLimitPrekoracen = true;
+                    ViewBag.NedovoljnoPitanja = provera.Poruka;
+                    return View("Rezultat");
+                }
 
-                        if (tacan != null && string.Equals(output, tacan.OdgovorTekst.Trim(), StringComparison.Ordinal))
+                if (!int.TryParse(form["PokusajId"], out int pokusajId) || pokusajId <= 0)
+                {
+                    ViewBag.NedovoljnoPitanja = "Neispravan ili nedostajući identifikator pokušaja testa.";
+                    return View("Rezultat");
+                }
+
+                using var transaction = _context.Database.BeginTransaction();
+
+                var pokusaj = _context.TestPokusaji
+                    .Include(tp => tp.Pitanja)
+                        .ThenInclude(tpp => tpp.Pitanje)
+                            .ThenInclude(p => p.Odgovori)
+                    .FirstOrDefault(tp => tp.TestPokusajId == pokusajId);
+
+                if (pokusaj == null)
+                {
+                    ViewBag.NedovoljnoPitanja = "Evidentirani pokušaj testa nije pronađen.";
+                    return View("Rezultat");
+                }
+
+                if (pokusaj.KorisnikId != userId)
+                {
+                    return Forbid();
+                }
+
+                if (pokusaj.JeZavrsen)
+                {
+                    ViewBag.NedovoljnoPitanja = "Ovaj pokušaj testa je već obrađen i predat.";
+                    return View("Rezultat");
+                }
+
+                var pitanjaUKvizu = pokusaj.Pitanja
+                    .OrderBy(tpp => tpp.RedniBroj)
+                    .Select(tpp => tpp.Pitanje)
+                    .Where(p => p != null)
+                    .ToList();
+
+                int ukupnoPitanja = pitanjaUKvizu.Count;
+                if (ukupnoPitanja == 0)
+                {
+                    ViewBag.NedovoljnoPitanja = "Pokušaj testa ne sadrži nijedno pitanje.";
+                    return View("Rezultat");
+                }
+
+                int tacniOdgovori = 0;
+
+                foreach (var pitanje in pitanjaUKvizu)
+                {
+                    int pId = pitanje.PitanjeId;
+                    var odgovoriPitanja = pitanje.Odgovori?.ToList()
+                        ?? _context.Odgovori.Where(o => o.PitanjeId == pId).ToList();
+
+                    var sviTacniOdgovoriIzBazeIds = odgovoriPitanja
+                        .Where(o => o.OdgovorTacnost == true)
+                        .Select(o => o.OdgovorId)
+                        .Distinct()
+                        .ToList();
+
+                    bool jeKodniZadatak = !string.IsNullOrWhiteSpace(pitanje.BlokKod);
+                    string kodniKljuc = $"pitanje_kod_{pId}";
+                    string standardniKljuc = $"pitanje_{pId}";
+
+                    if (jeKodniZadatak && form.ContainsKey(kodniKljuc))
+                    {
+                        string output = form[kodniKljuc].ToString().Trim();
+                        var tacan = odgovoriPitanja.FirstOrDefault(o => o.OdgovorTacnost == true);
+
+                        if (!string.IsNullOrEmpty(output) && tacan != null &&
+                            string.Equals(output, tacan.OdgovorTekst?.Trim(), StringComparison.Ordinal))
                         {
                             tacniOdgovori++;
                         }
                     }
-                }
-
-                var standardniKlucevi = form.Keys
-                    .Where(k => k.StartsWith("pitanje_") && !k.Contains("_kod"))
-                    .ToList();
-
-                foreach (var key in standardniKlucevi)
-                {
-                    ukupnoPitanja++;
-                    string pIdString = key.Replace("pitanje_", "");
-                    if (int.TryParse(pIdString, out int pId))
+                    else
                     {
-                        var selektovaniOdgovoriIds = form[key].ToString()
+                        if (!form.ContainsKey(standardniKljuc))
+                        {
+                            continue;
+                        }
+
+                        var parsiraniIds = form[standardniKljuc].ToString()
                             .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-                            .Select(id => int.TryParse(id, out int res) ? res : 0)
-                            .Where(id => id > 0)
+                            .Select(id => int.TryParse(id.Trim(), out int res) ? res : -1)
                             .ToList();
 
-                        var sviTacniOdgovoriIzBazeIds = _context.Odgovori
-                            .Where(o => o.PitanjeId == pId && o.OdgovorTacnost == true)
+                        if (parsiraniIds.Any(id => id <= 0))
+                        {
+                            continue;
+                        }
+
+                        var jedinstveniSelektovaniIds = parsiraniIds.Distinct().ToList();
+                        if (jedinstveniSelektovaniIds.Count != parsiraniIds.Count)
+                        {
+                            continue;
+                        }
+
+                        var validniOdgovoriPitanjaIds = odgovoriPitanja
                             .Select(o => o.OdgovorId)
-                            .ToList();
+                            .ToHashSet();
+
+                        if (!jedinstveniSelektovaniIds.All(id => validniOdgovoriPitanjaIds.Contains(id)))
+                        {
+                            continue;
+                        }
 
                         if (sviTacniOdgovoriIzBazeIds.Count > 0 &&
-                            selektovaniOdgovoriIds.Count == sviTacniOdgovoriIzBazeIds.Count &&
-                            selektovaniOdgovoriIds.All(id => sviTacniOdgovoriIzBazeIds.Contains(id)))
+                            jedinstveniSelektovaniIds.Count == sviTacniOdgovoriIzBazeIds.Count &&
+                            jedinstveniSelektovaniIds.All(id => sviTacniOdgovoriIzBazeIds.Contains(id)))
                         {
                             tacniOdgovori++;
                         }
@@ -193,7 +319,7 @@ namespace SharpMind.Controllers
                     if (polozioTest)
                     {
                         korisnik.UkupnoPoena = trenutniGranicni;
-                        osvojeniPoeniNaTestu = 0; 
+                        osvojeniPoeniNaTestu = 0;
                         poruka = "Čestitamo! Osvojili ste maksimalan broj poena za maksimalni nivo! Uspešno ste kompletirali igru!";
                     }
                     else
@@ -204,7 +330,6 @@ namespace SharpMind.Controllers
                 }
                 else if (ukupnoPoenaNakonTesta >= sledeciNivo.GranicniPoeniNivoa)
                 {
-                    // Korisnik ide na sledeći nivo, ali mora da položi test sa 70%+
                     if (polozioTest)
                     {
                         korisnik.NivoId = sledeciNivo.NivoId;
@@ -222,6 +347,10 @@ namespace SharpMind.Controllers
                     korisnik.UkupnoPoena += (int)osvojeniPoeniNaTestu;
                 }
 
+                pokusaj.JeZavrsen = true;
+                pokusaj.JePolozen = polozioTest;
+                pokusaj.DatumPredaje = sada;
+
                 _context.Rezultati.Add(new Rezultat
                 {
                     KorisnikId = userId,
@@ -229,10 +358,17 @@ namespace SharpMind.Controllers
                     TipAktivnosti = "TEST",
                     OsvojeniPoeni = (int)osvojeniPoeniNaTestu,
                     UkupnoPoena = ukupnoPitanja * 5,
-                    DatumPolaganja = DateTime.Now
+                    DatumPolaganja = sada
                 });
 
                 _context.SaveChanges();
+                transaction.Commit();
+
+                var proveraPoslePredaje = ProveriDozvoljenostPokusaja(userId, sada);
+                if (!proveraPoslePredaje.Dozvoljeno)
+                {
+                    ViewBag.DnevniLimitPrekoracen = true;
+                }
 
                 ViewBag.Poruka = poruka;
                 ViewBag.Polozio = polozioTest;

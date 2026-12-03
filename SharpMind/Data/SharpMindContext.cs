@@ -20,5 +20,8 @@ namespace SharpMind.Data
         public DbSet<Odgovor> Odgovori { get; set; }
         public DbSet<Kviz> Kvizovi { get; set; }
         public DbSet<KvizPitanje> KvizPitanja { get; set; }
+
+        public DbSet<TestPokusaj> TestPokusaji { get; set; }
+        public DbSet<TestPokusajPitanje> TestPokusajPitanja { get; set; }
     }
 }

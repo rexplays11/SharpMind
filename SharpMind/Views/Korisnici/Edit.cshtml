@@ -2,8 +2,6 @@
 @{
     ViewData["Title"] = "Izmena korisnika";
     string bojaModela = "#FF8C00";
-
-    bool nijeAdmin = !User.IsInRole("Admin");
 }
 
 <div class="container mt-5">
@@ -35,103 +33,58 @@
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Lozinka</label>
-                            <input name="KorisnikLozinka" value="@Model.KorisnikLozinka" type="text" class="form-control form-control-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" required />
+                            <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Nova Lozinka (ostavite prazno ako ne menjate)</label>
+                            <input name="KorisnikLozinka" type="password" placeholder="Unesite novu lozinku..." class="form-control form-control-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" />
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Uloga</label>
-                            @if (nijeAdmin)
-                            {
-                                <input type="text" class="form-control form-control-lg border-2 border-dark shadow-sm bg-light fw-bold text-secondary"
-                                       value="@(Model.Uloga?.UlogaNaziv ?? "Nije definisano") (Zaključano)" disabled style="border-radius: 8px;" />
-                                <input type="hidden" name="UlogaId" value="@Model.UlogaId" />
-                            }
-                            else
-                            {
-                                <select name="UlogaId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" required>
-                                    @foreach (var u in ViewBag.Uloge)
-                                    {
-                                        <option value="@u.UlogaId" selected="@(Model.UlogaId == u.UlogaId)">
-                                            @u.UlogaNaziv
-                                        </option>
-                                    }
-                                </select>
-                            }
+                            <select name="UlogaId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" required>
+                                @foreach (var u in ViewBag.Uloge)
+                                {
+                                    <option value="@u.UlogaId" selected="@(Model.UlogaId == u.UlogaId)">
+                                        @u.UlogaNaziv
+                                    </option>
+                                }
+                            </select>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Datum registracije</label>
-                            @if (nijeAdmin)
-                            {
-                                <input type="text" class="form-control form-control-lg border-2 border-dark shadow-sm bg-light fw-bold text-secondary"
-                                       value="@Model.KorisnikDatumRegistracije.ToString("dd.MM.yyyy") (Zaključano)" disabled style="border-radius: 8px;" />
-                                <input type="hidden" name="KorisnikDatumRegistracije" value="@Model.KorisnikDatumRegistracije.ToString("yyyy-MM-dd")" />
-                            }
-                            else
-                            {
-                                <input name="KorisnikDatumRegistracije" type="date"
-                                       class="form-control form-control-lg border-2 border-dark shadow-sm"
-                                       style="border-radius: 8px;"
-                                       value="@Model.KorisnikDatumRegistracije.ToString("yyyy-MM-dd")" required />
-                            }
+                            <input name="KorisnikDatumRegistracije" type="date"
+                                   class="form-control form-control-lg border-2 border-dark shadow-sm"
+                                   style="border-radius: 8px;"
+                                   value="@Model.KorisnikDatumRegistracije.ToString("yyyy-MM-dd")" required />
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Nivo</label>
-                            @if (nijeAdmin)
-                            {
-                                <input type="text" class="form-control form-control-lg border-2 border-dark shadow-sm bg-light fw-bold text-secondary"
-                                       value="@(Model.Nivo?.NazivNivoa ?? "Bez nivoa") (Zaključano)" disabled style="border-radius: 8px;" />
-                                <input type="hidden" name="NivoId" value="@Model.NivoId" />
-                            }
-                            else
-                            {
-                                <select name="NivoId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" required>
-                                    @foreach (var n in ViewBag.Nivoi)
-                                    {
-                                        <option value="@n.NivoId" selected="@(Model.NivoId == n.NivoId)">
-                                            @n.NazivNivoa
-                                        </option>
-                                    }
-                                </select>
-                            }
+                            <select name="NivoId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" required>
+                                @foreach (var n in ViewBag.Nivoi)
+                                {
+                                    <option value="@n.NivoId" selected="@(Model.NivoId == n.NivoId)">
+                                        @n.NazivNivoa
+                                    </option>
+                                }
+                            </select>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Profesor</label>
-                            @if (nijeAdmin)
-                            {
-                                <input type="text" class="form-control form-control-lg border-2 border-dark shadow-sm bg-light fw-bold text-secondary"
-                                       value="@(Model.ProfesorId != null ? "Dodijeljen profesor" : "Bez profesora") (Zaključano)" disabled style="border-radius: 8px;" />
-                                <input type="hidden" name="ProfesorId" value="@Model.ProfesorId" />
-                            }
-                            else
-                            {
-                                <select name="ProfesorId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;">
-                                    <option value="">-- Bez profesora --</option>
-                                    @foreach (var p in ViewBag.Profesori)
-                                    {
-                                        <option value="@p.KorisnikId" selected="@(Model.ProfesorId == p.KorisnikId)">
-                                            @p.KorisnikIme
-                                        </option>
-                                    }
-                                </select>
-                            }
+                            <select name="ProfesorId" class="form-select form-select-lg border-2 border-dark shadow-sm" style="border-radius: 8px;">
+                                <option value="">-- Bez profesora --</option>
+                                @foreach (var p in ViewBag.Profesori)
+                                {
+                                    <option value="@p.KorisnikId" selected="@(Model.ProfesorId == p.KorisnikId)">
+                                        @p.KorisnikIme
+                                    </option>
+                                }
+                            </select>
                         </div>
 
                         <div class="mb-5">
                             <label class="form-label fw-black text-dark text-uppercase small" style="letter-spacing: 1px;">Ukupno poena</label>
-                            @if (nijeAdmin)
-                            {
-                                <input type="text" class="form-control form-control-lg border-2 border-dark shadow-sm bg-light fw-bold text-secondary"
-                                       value="@Model.UkupnoPoena (Zaključano)" disabled style="border-radius: 8px;" />
-                                <input type="hidden" name="UkupnoPoena" value="@Model.UkupnoPoena" />
-                            }
-                            else
-                            {
-                                <input name="UkupnoPoena" type="number" value="@Model.UkupnoPoena" class="form-control form-control-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" />
-                            }
+                            <input name="UkupnoPoena" type="number" value="@Model.UkupnoPoena" class="form-control form-control-lg border-2 border-dark shadow-sm" style="border-radius: 8px;" />
                         </div>
 
                         <div class="d-grid gap-2">

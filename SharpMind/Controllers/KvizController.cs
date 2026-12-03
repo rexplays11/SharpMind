@@ -31,6 +31,8 @@ namespace SharpMind.Controllers
 
         private Korisnik GetTrenutniKorisnik()
         {
+            if (User?.Identity?.Name == null) return null;
+
             return _context.Korisnici
                 .Include(k => k.Uloga)
                 .FirstOrDefault(k => k.KorisnikIme == User.Identity.Name);
@@ -61,7 +63,7 @@ namespace SharpMind.Controllers
             }
         }
 
-   
+
         public IActionResult Igraj(int id)
         {
             try
@@ -69,7 +71,9 @@ namespace SharpMind.Controllers
                 var trenutniKorisnik = GetTrenutniKorisnik();
                 if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
 
-                var kviz = _context.Kvizovi.Find(id);
+                var kviz = _context.Kvizovi
+                    .Include(k => k.KvizPitanja)
+                    .FirstOrDefault(k => k.KvizId == id);
                 if (kviz == null) return NotFound();
 
                 ViewBag.TrenutniKorisnikId = trenutniKorisnik.KorisnikId;
@@ -83,11 +87,14 @@ namespace SharpMind.Controllers
 
 
         [HttpGet]
-     
+
         public IActionResult DajPitanjeIzKviza(int kvizId, string odgovorilaIds)
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return Json(new { kraj = true });
+
                 var iskljuciIds = new List<int>();
                 if (!string.IsNullOrEmpty(odgovorilaIds))
                 {
@@ -105,6 +112,7 @@ namespace SharpMind.Controllers
                     .Where(kp => _context.Odgovori.Any(o => o.PitanjeId == kp.PitanjeId && o.OdgovorTacnost == true)
                               && _context.Odgovori.Count(o => o.PitanjeId == kp.PitanjeId) >= 2)
                     .Select(kp => kp.PitanjeId)
+                    .Distinct()
                     .ToList();
 
                 if (pitanjaIds.Count == 0) return Json(new { kraj = true });
@@ -116,8 +124,10 @@ namespace SharpMind.Controllers
 
                 var odgovori = _context.Odgovori
                     .Where(o => o.PitanjeId == nasumicanId)
-                    .Select(o => new { o.OdgovorId, o.OdgovorTekst })
+                    .Select(o => new { o.OdgovorId, OdgovorTekst = o.OdgovorTekst ?? "" })
                     .ToList();
+
+                if (odgovori.Count < 2) return Json(new { kraj = true });
 
                 int brojTacnihOdgovora = _context.Odgovori.Count(o => o.PitanjeId == nasumicanId && o.OdgovorTacnost == true);
                 bool isMultiselect = brojTacnihOdgovora > 1;
@@ -125,8 +135,8 @@ namespace SharpMind.Controllers
                 return Json(new
                 {
                     pitanjeId = pitanje.PitanjeId,
-                    tekst = pitanje.PitanjeTekst,
-                    blokKod = pitanje.BlokKod,
+                    tekst = pitanje.PitanjeTekst ?? "",
+                    blokKod = pitanje.BlokKod ?? "",
                     isMultiselect = isMultiselect,
                     odgovori,
                     kraj = false
@@ -319,20 +329,22 @@ namespace SharpMind.Controllers
             ViewBag.TrenutniKorisnik = trenutniKorisnik;
             return View(kviz);
         }
-
         // GET: Kviz/Edit/5 
         [Authorize(Roles = "Admin, Profesor")]
         public IActionResult Edit(int id)
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var kviz = _context.Kvizovi.Include(k => k.KvizPitanja).FirstOrDefault(k => k.KvizId == id);
                 if (kviz == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && kviz.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || !kviz.KorisnikId.HasValue || kviz.KorisnikId.Value != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -355,14 +367,22 @@ namespace SharpMind.Controllers
         public IActionResult Edit(int id, Kviz kviz, List<int> izabranaPitanja)
         {
             var trenutniKorisnik = GetTrenutniKorisnik();
+            if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
             var postojeci = _context.Kvizovi.Include(k => k.KvizPitanja).FirstOrDefault(k => k.KvizId == id);
             if (postojeci == null) return NotFound();
 
-            bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+            bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-            if (!isAdmin && postojeci.KorisnikId != trenutniKorisnik?.KorisnikId)
+            if (!isAdmin && (!isProfesor || !postojeci.KorisnikId.HasValue || postojeci.KorisnikId.Value != trenutniKorisnik.KorisnikId))
             {
                 return Forbid();
+            }
+
+            if (isProfesor)
+            {
+                kviz.KorisnikId = postojeci.KorisnikId;
             }
 
             int izabranoBroj = izabranaPitanja?.Count ?? 0;
@@ -432,13 +452,16 @@ namespace SharpMind.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var kviz = _context.Kvizovi.Include(k => k.KvizPitanja).FirstOrDefault(k => k.KvizId == id);
                 if (kviz == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && kviz.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || !kviz.KorisnikId.HasValue || kviz.KorisnikId.Value != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -458,7 +481,6 @@ namespace SharpMind.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
-
         private void PopuniListe()
         {
             ViewBag.Pitanja = _context.Pitanja
@@ -467,7 +489,8 @@ namespace SharpMind.Controllers
                 .ToList();
 
             ViewBag.Korisnici = _context.Korisnici
-                .Where(k => k.Uloga.UlogaNaziv == "Profesor" || k.Uloga.UlogaNaziv == "Admin")
+                .Include(k => k.Uloga)
+                .Where(k => k.Uloga != null && (k.Uloga.UlogaNaziv == "Profesor" || k.Uloga.UlogaNaziv == "Admin"))
                 .ToList();
         }
 

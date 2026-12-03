@@ -2,6 +2,7 @@
     ViewData["Title"] = "Rezultat Testiranja";
 
     string greskaPitanja = ViewBag.NedovoljnoPitanja as string;
+    bool dnevniLimitPrekoracen = ViewBag.DnevniLimitPrekoracen == true;
 
     double procenat = ViewBag.Procenat ?? 0;
     bool polozio = procenat >= 70;
@@ -100,6 +101,17 @@
                             </div>
                         </div>
 
+                        @if (dnevniLimitPrekoracen)
+                        {
+                            <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center text-start">
+                                <i class="bi bi-clock-history fs-3 me-3 text-dark"></i>
+                                <div>
+                                    <small class="d-block fw-bold">DNEVNI LIMIT:</small>
+                                    <span>Dostigao si dozvoljeni broj testova za jedan dan — tek za <strong>24 časa</strong> možeš ponovo da radiš testove.</span>
+                                </div>
+                            </div>
+                        }
+
                         @if (!string.IsNullOrEmpty(ViewBag.Poruka))
                         {
                             <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center text-start animate__animated animate__pulse animate__infinite">
@@ -120,10 +132,13 @@
                         }
 
                         <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
-                            <a href="@Url.Action("Index", "Test")" class="btn btn-outline-secondary btn-lg px-4 rounded-pill">
-                                <i class="bi bi-arrow-counterclockwise"></i> Ponovi test
-                            </a>
-                           
+                            @if (!dnevniLimitPrekoracen)
+                            {
+                                <a href="@Url.Action("Index", "Test")" class="btn btn-outline-secondary btn-lg px-4 rounded-pill">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Ponovi test
+                                </a>
+                            }
+
                             <a href="@Url.Action("Index", "Home")" class="btn btn-dark btn-lg px-5 rounded-pill shadow">
                                 <i class="bi bi-house-door-fill"></i> Početna
                             </a>

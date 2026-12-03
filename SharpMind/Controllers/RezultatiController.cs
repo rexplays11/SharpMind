@@ -22,7 +22,7 @@ namespace SharpMind.Controllers
         // INDEX METODA (Generisanje i pokretanje rezultata)
 
         // GET: /Rezultati
-        [Authorize(Roles = "Admin,Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try

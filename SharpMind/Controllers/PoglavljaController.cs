@@ -22,6 +22,7 @@ namespace SharpMind.Controllers
         // INDEX METODA (Prikaz i upravljanje listom)
 
         // GET: /Poglavlja
+        [Authorize(Roles = "Admin")]
         [Authorize]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
@@ -174,7 +175,7 @@ namespace SharpMind.Controllers
         }
 
         // GET: /Poglavlja/Details/5
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         public IActionResult Details(int id)
         {
             try

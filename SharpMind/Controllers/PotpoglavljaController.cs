@@ -19,7 +19,7 @@ namespace SharpMindApi.Controllers
         // INDEX METODA (Prikaz i upravljanje listom)
 
         // GET: /Potpoglavlja
-        [Authorize]
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(int? poglavljeId, string sortOrder, int page = 1, int pageSize = 25)
         {
             try

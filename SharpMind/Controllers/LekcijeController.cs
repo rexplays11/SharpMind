@@ -22,6 +22,8 @@ namespace SharpMind.Controllers
 
         private Korisnik GetTrenutniKorisnik()
         {
+            if (User?.Identity?.Name == null) return null;
+
             return _context.Korisnici
                 .Include(k => k.Uloga)
                 .FirstOrDefault(k => k.KorisnikIme == User.Identity.Name);
@@ -29,6 +31,8 @@ namespace SharpMind.Controllers
 
         private async Task<Korisnik> GetTrenutniKorisnikAsync()
         {
+            if (User?.Identity?.Name == null) return null;
+
             return await _context.Korisnici
                 .Include(k => k.Uloga)
                 .FirstOrDefaultAsync(k => k.KorisnikIme == User.Identity.Name);
@@ -36,7 +40,7 @@ namespace SharpMind.Controllers
 
         // INDEX METODA (Prikaz i upravljanje listom)
 
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Index(string sortOrder, int page = 1, int pageSize = 25)
         {
             try
@@ -90,7 +94,7 @@ namespace SharpMind.Controllers
         }
 
         // CREATE (POST): 
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(int? poglavljeId)
         {
             try
@@ -116,7 +120,7 @@ namespace SharpMind.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Lekcija lekcija)
         {
@@ -174,19 +178,22 @@ namespace SharpMind.Controllers
         }
 
         // GET: /Lekcije/Edit/5
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         public IActionResult Edit(int id)
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var lekcija = _context.Lekcije.Find(id);
                 if (lekcija == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
 
-                if (!isAdmin && lekcija.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || lekcija.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -202,7 +209,7 @@ namespace SharpMind.Controllers
         }
         // POST: /Lekcije/Edit/5
         [HttpPost]
-        [Authorize(Roles = "Admin, Profesor")]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public IActionResult Edit(Lekcija lekcija)
         {
@@ -212,15 +219,23 @@ namespace SharpMind.Controllers
             ModelState.Remove("Kreator");
 
             var trenutniKorisnik = GetTrenutniKorisnik();
+            if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
             var postojeca = _context.Lekcije.Find(lekcija.LekcijaId);
             if (postojeca == null) return NotFound();
 
-            bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+            bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
 
-            if (!isAdmin && postojeca.KorisnikId != trenutniKorisnik?.KorisnikId)
+            if (!isAdmin && (!isProfesor || postojeca.KorisnikId != trenutniKorisnik.KorisnikId))
             {
                 return Forbid();
+            }
+
+            if (isProfesor)
+            {
+                lekcija.KorisnikId = postojeca.KorisnikId;
             }
 
             if (lekcija.LekcijaNaslov != null)
@@ -271,7 +286,7 @@ namespace SharpMind.Controllers
         }
 
         // DETAILS 
-
+        [Authorize(Roles = "Admin")]
         public IActionResult Details(int id)
         {
             try
@@ -310,7 +325,7 @@ namespace SharpMind.Controllers
         }
 
         // DELETE 
-         
+
         [HttpPost]
         [Authorize(Roles = "Admin, Profesor")]
         [ValidateAntiForgeryToken]
@@ -318,13 +333,16 @@ namespace SharpMind.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var lekcija = _context.Lekcije.Find(id);
                 if (lekcija == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && lekcija.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || lekcija.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -520,14 +538,17 @@ namespace SharpMind.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var lekcija = _context.Lekcije.Find(id);
                 if (lekcija == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
 
-                if (!isAdmin && lekcija.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || lekcija.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
@@ -554,14 +575,22 @@ namespace SharpMind.Controllers
             ModelState.Remove("Kreator");
 
             var trenutniKorisnik = GetTrenutniKorisnik();
+            if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
             var postojeca = _context.Lekcije.Find(lekcija.LekcijaId);
             if (postojeca == null) return NotFound();
 
-            bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+            bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+            bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-            if (!isAdmin && postojeca.KorisnikId != trenutniKorisnik?.KorisnikId)
+            if (!isAdmin && (!isProfesor || postojeca.KorisnikId != trenutniKorisnik.KorisnikId))
             {
                 return Forbid();
+            }
+
+            if (isProfesor)
+            {
+                lekcija.KorisnikId = postojeca.KorisnikId;
             }
 
             if (lekcija.LekcijaNaslov != null)
@@ -587,6 +616,11 @@ namespace SharpMind.Controllers
                     postojeca.PoglavljeId = lekcija.PoglavljeId;
                     postojeca.PotpoglavljeId = lekcija.PotpoglavljeId;
                     postojeca.NivoId = lekcija.NivoId;
+
+                    if (isAdmin && lekcija.KorisnikId > 0)
+                    {
+                        postojeca.KorisnikId = lekcija.KorisnikId;
+                    }
 
                     _context.SaveChanges();
 
@@ -614,13 +648,16 @@ namespace SharpMind.Controllers
         {
             try
             {
+                var trenutniKorisnik = GetTrenutniKorisnik();
+                if (trenutniKorisnik == null) return RedirectToAction("Login", "Account");
+
                 var lekcija = _context.Lekcije.Find(id);
                 if (lekcija == null) return NotFound();
 
-                var trenutniKorisnik = GetTrenutniKorisnik();
-                bool isAdmin = trenutniKorisnik?.Uloga?.UlogaNaziv == "Admin";
+                bool isAdmin = trenutniKorisnik.Uloga?.UlogaNaziv == "Admin";
+                bool isProfesor = trenutniKorisnik.Uloga?.UlogaNaziv == "Profesor";
 
-                if (!isAdmin && lekcija.KorisnikId != trenutniKorisnik?.KorisnikId)
+                if (!isAdmin && (!isProfesor || lekcija.KorisnikId != trenutniKorisnik.KorisnikId))
                 {
                     return Forbid();
                 }
