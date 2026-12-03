@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 14, 2026 at 01:54 PM
+-- Generation Time: Dec 04, 2026 at 12:38 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -43,13 +43,17 @@ CREATE TABLE `korisnici` (
 --
 
 INSERT INTO `korisnici` (`korisnik_id`, `korisnicko_ime`, `lozinka`, `datum_registracije`, `uloga_id`, `nivoId`, `profesor_id`, `ukupno_poena`) VALUES
-(1, '1', 'AQAAAAIAAYagAAAAEHEuuWACJ0EZzN7aDB+AyuottHIqefV6fRz1tXBsBbmcR1qcg2l869PnLdm8ixgPew==', '2026-01-01', 1, 21, NULL, 1114),
+(1, '1', 'AQAAAAIAAYagAAAAEHEuuWACJ0EZzN7aDB+AyuottHIqefV6fRz1tXBsBbmcR1qcg2l869PnLdm8ixgPew==', '2026-01-01', 1, 1, NULL, 244),
 (47, '2', 'AQAAAAIAAYagAAAAEHJYonYf8DSrE1M4a0kCMrvi49KiFhazeOJPD9dt3kwsr9aj40/Ay9KwP5UEyRPjaQ==', '2026-06-25', 2, 2, NULL, 131),
-(48, '3', 'AQAAAAIAAYagAAAAEFkYzfTMZ2ZHmoXzy8gwNdgus/2JCzKsGzHkaFDvoFsAwdjSatc5gGagYWGlDazpJw==', '2026-06-25', 2, 1, 134, 78),
+(48, '3', 'AQAAAAIAAYagAAAAEPyKHp3hHG/jRgV2MT5L3RhnAEKSArNUWX6Sv2ryrogzUi49+z9/gRYAl4/pRsHkBQ==', '2026-06-25', 2, 1, 134, 174),
 (132, '12345', 'AQAAAAIAAYagAAAAEKT+yv56N5rmfaoJVcHb/vj30mTaMaVqDMyjUAL9vJ05M44G+wKyyz1mNdGLdNg2cQ==', '2026-11-13', 3, 1, NULL, 0),
 (133, '11112', 'AQAAAAIAAYagAAAAEJeKs9VdibIDgxKX0HObxXaRD+FGUXIJIv0CRA+DQZ7Sj7/DaLJS/QK1ye0xpxOfaQ==', '2026-11-13', 3, 1, NULL, 0),
 (134, '44', 'AQAAAAIAAYagAAAAED63SSRsGdK9+fsYQZyPhFfp81CQ/j1R1bgQofqgqJpxuZsOuv1xhgpO+N1ZcDq7Mw==', '2026-11-13', 3, 1, NULL, 10),
-(136, 'fwafwa', 'AQAAAAIAAYagAAAAEEoyOGqxuuHY+DHcMhCMUQL6ABmrMwwvPDRv23EJuS+4spXYRYjFM6WtnBJE2ls/fA==', '2026-11-13', 2, 1, NULL, 2);
+(136, 'fwafwa', 'AQAAAAIAAYagAAAAEEoyOGqxuuHY+DHcMhCMUQL6ABmrMwwvPDRv23EJuS+4spXYRYjFM6WtnBJE2ls/fA==', '2026-11-13', 2, 1, NULL, 2),
+(137, 'Nikola', 'AQAAAAIAAYagAAAAEGcq8UrLdN4tcrjWxrYNOBvtF/oblg5+W3Tp97QXvKHNBtilLbJm41Sj+xsowM4kRg==', '2026-11-20', 3, 2, 48, 146),
+(138, 'Filip', 'AQAAAAIAAYagAAAAEKUwmlmviQT/FmqTlyMUquriShWSClhzZ8oMbAonRu1cwEiE1zQaF5d/SLAJIrXXCQ==', '2026-11-25', 3, 1, NULL, 0),
+(139, 'Nov', 'AQAAAAIAAYagAAAAEPSSUbq2I4m9srs6uEebFpD3fsJ89YfO8Mdn+4IEw5r1ajoRHvJqaeSUniKL7dRHAw==', '2026-12-02', 3, 1, NULL, 12),
+(140, 'awfawf', 'AQAAAAIAAYagAAAAEAIicX/2UTabktjtGvsa5A+gPIOT3Wmdphpd6+b274gHbCqo9n4UVMYEqtITaKf8eQ==', '2026-12-04', 3, 1, 48, 44);
 
 -- --------------------------------------------------------
 
@@ -767,7 +771,388 @@ INSERT INTO `rezultati` (`rezultat_id`, `korisnik_id`, `nivo_id`, `tip_aktivnost
 (103, 48, NULL, 'KVIZ', 4, 10, '2026-11-13 21:58:44'),
 (104, 48, 1, 'TEST', 7, 50, '2026-11-13 22:02:12'),
 (105, 134, NULL, 'KVIZ', 3, 7, '2026-11-14 00:17:58'),
-(106, 134, NULL, 'KVIZ', 3, 7, '2026-11-14 00:18:06');
+(106, 134, NULL, 'KVIZ', 3, 7, '2026-11-14 00:18:06'),
+(107, 48, 1, 'TEST', 25, 45, '2026-11-20 13:12:44'),
+(108, 138, NULL, 'KVIZ', 3, 7, '2026-11-25 16:37:06'),
+(109, 48, 1, 'TEST', 5, 50, '2026-12-02 21:03:38'),
+(110, 137, NULL, 'KVIZ', 5, 7, '2026-12-02 23:38:58'),
+(111, 48, 1, 'TEST', 7, 50, '2026-12-02 23:41:16'),
+(112, 1, 1, 'TEST', 7, 50, '2026-12-02 23:42:08'),
+(113, 139, 1, 'TEST', 7, 50, '2026-12-02 23:42:34'),
+(114, 1, 1, 'TEST', 25, 50, '2026-12-02 23:49:45'),
+(115, 1, 1, 'TEST', 5, 50, '2026-12-02 23:58:02'),
+(116, 1, 1, 'TEST', 7, 50, '2026-12-02 23:58:11'),
+(117, 137, 2, 'TEST', 10, 55, '2026-12-03 00:02:07'),
+(118, 137, 2, 'TEST', 10, 55, '2026-12-03 00:02:17'),
+(119, 137, 2, 'TEST', 5, 55, '2026-12-03 00:02:28'),
+(120, 1, 1, 'TEST', 0, 50, '2026-12-03 23:43:04'),
+(121, 48, 1, 'TEST', 7, 50, '2026-12-03 23:43:44'),
+(122, 48, 1, 'TEST', 45, 50, '2026-12-03 23:49:58'),
+(123, 48, 1, 'TEST', 7, 50, '2026-12-04 00:19:10'),
+(124, 48, NULL, 'KVIZ', 2, 7, '2026-12-04 00:20:29'),
+(125, 139, 1, 'TEST', 5, 50, '2026-12-04 00:22:34'),
+(126, 139, NULL, 'KVIZ', 1, 7, '2026-12-04 00:22:49');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `test_pokusaji`
+--
+
+CREATE TABLE `test_pokusaji` (
+  `test_pokusaj_id` int(11) NOT NULL,
+  `korisnik_id` int(11) NOT NULL,
+  `nivo_id` int(11) NOT NULL,
+  `datum_kreiranja` datetime NOT NULL,
+  `datum_predaje` datetime DEFAULT NULL,
+  `je_zavrsen` tinyint(1) NOT NULL DEFAULT 0,
+  `je_polozen` tinyint(1) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `test_pokusaji`
+--
+
+INSERT INTO `test_pokusaji` (`test_pokusaj_id`, `korisnik_id`, `nivo_id`, `datum_kreiranja`, `datum_predaje`, `je_zavrsen`, `je_polozen`) VALUES
+(1, 48, 1, '2026-12-02 21:03:01', '2026-12-02 21:03:38', 1, 0),
+(2, 48, 1, '2026-12-02 21:04:30', NULL, 0, NULL),
+(3, 48, 1, '2026-12-02 21:05:42', NULL, 0, NULL),
+(4, 137, 2, '2026-12-02 23:38:42', NULL, 0, NULL),
+(5, 137, 2, '2026-12-02 23:39:11', NULL, 0, NULL),
+(6, 137, 2, '2026-12-02 23:39:29', NULL, 0, NULL),
+(7, 137, 2, '2026-12-02 23:40:27', NULL, 0, NULL),
+(8, 48, 1, '2026-12-02 23:41:00', '2026-12-02 23:41:16', 1, 0),
+(9, 1, 1, '2026-12-02 23:42:00', '2026-12-02 23:42:08', 1, 0),
+(10, 139, 1, '2026-12-02 23:42:26', '2026-12-02 23:42:34', 1, 0),
+(11, 137, 2, '2026-12-02 23:42:55', NULL, 0, NULL),
+(12, 137, 2, '2026-12-02 23:48:38', NULL, 0, NULL),
+(13, 137, 2, '2026-12-02 23:48:58', NULL, 0, NULL),
+(15, 1, 1, '2026-12-02 23:50:05', NULL, 0, NULL),
+(16, 1, 1, '2026-12-02 23:56:26', NULL, 0, NULL),
+(17, 1, 1, '2026-12-02 23:57:56', '2026-12-02 23:58:02', 1, 0),
+(18, 1, 1, '2026-12-02 23:58:04', '2026-12-02 23:58:11', 1, 0),
+(19, 48, 1, '2026-12-02 23:58:43', NULL, 0, NULL),
+(20, 137, 2, '2026-12-02 23:58:53', NULL, 0, NULL),
+(21, 137, 2, '2026-12-02 23:59:07', NULL, 0, NULL),
+(22, 137, 2, '2026-12-03 00:02:00', '2026-12-03 00:02:07', 1, 0),
+(23, 137, 2, '2026-12-03 00:02:09', '2026-12-03 00:02:17', 1, 0),
+(24, 137, 2, '2026-12-03 00:02:18', '2026-12-03 00:02:28', 1, 0),
+(25, 1, 1, '2026-12-03 23:42:56', '2026-12-03 23:43:04', 1, 0),
+(26, 48, 1, '2026-12-03 23:43:35', '2026-12-03 23:43:44', 1, 0),
+(27, 48, 1, '2026-12-03 23:48:50', '2026-12-03 23:49:58', 1, 1),
+(28, 48, 1, '2026-12-04 00:19:03', '2026-12-04 00:19:10', 1, 0),
+(29, 139, 1, '2026-12-04 00:22:28', '2026-12-04 00:22:34', 1, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `test_pokusaj_pitanja`
+--
+
+CREATE TABLE `test_pokusaj_pitanja` (
+  `test_pokusaj_pitanje_id` int(11) NOT NULL,
+  `test_pokusaj_id` int(11) NOT NULL,
+  `pitanje_id` int(11) NOT NULL,
+  `redni_broj` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `test_pokusaj_pitanja`
+--
+
+INSERT INTO `test_pokusaj_pitanja` (`test_pokusaj_pitanje_id`, `test_pokusaj_id`, `pitanje_id`, `redni_broj`) VALUES
+(1, 1, 9, 1),
+(2, 1, 12, 2),
+(3, 1, 22, 3),
+(4, 1, 6, 4),
+(5, 1, 1, 5),
+(6, 1, 20, 6),
+(7, 1, 10, 7),
+(8, 1, 7, 8),
+(9, 1, 4, 9),
+(10, 1, 13, 10),
+(11, 2, 6, 1),
+(12, 2, 9, 2),
+(13, 2, 13, 3),
+(14, 2, 3, 4),
+(15, 2, 12, 5),
+(16, 2, 8, 6),
+(17, 2, 7, 7),
+(18, 2, 15, 8),
+(19, 2, 4, 9),
+(20, 2, 1, 10),
+(21, 3, 13, 1),
+(22, 3, 3, 2),
+(23, 3, 1, 3),
+(24, 3, 20, 4),
+(25, 3, 7, 5),
+(26, 3, 4, 6),
+(27, 3, 9, 7),
+(28, 3, 8, 8),
+(29, 3, 2, 9),
+(30, 3, 5, 10),
+(31, 4, 20, 1),
+(32, 4, 47, 2),
+(33, 4, 71, 3),
+(34, 4, 24, 4),
+(35, 4, 69, 5),
+(36, 4, 45, 6),
+(37, 4, 46, 7),
+(38, 4, 21, 8),
+(39, 4, 38, 9),
+(40, 4, 37, 10),
+(41, 4, 28, 11),
+(42, 5, 13, 1),
+(43, 5, 70, 2),
+(44, 5, 71, 3),
+(45, 5, 38, 4),
+(46, 5, 19, 5),
+(47, 5, 69, 6),
+(48, 5, 27, 7),
+(49, 5, 24, 8),
+(50, 5, 43, 9),
+(51, 5, 42, 10),
+(52, 5, 45, 11),
+(53, 6, 18, 1),
+(54, 6, 69, 2),
+(55, 6, 17, 3),
+(56, 6, 21, 4),
+(57, 6, 70, 5),
+(58, 6, 22, 6),
+(59, 6, 28, 7),
+(60, 6, 40, 8),
+(61, 6, 19, 9),
+(62, 6, 36, 10),
+(63, 6, 23, 11),
+(64, 7, 46, 1),
+(65, 7, 24, 2),
+(66, 7, 35, 3),
+(67, 7, 9, 4),
+(68, 7, 70, 5),
+(69, 7, 34, 6),
+(70, 7, 38, 7),
+(71, 7, 36, 8),
+(72, 7, 40, 9),
+(73, 7, 16, 10),
+(74, 7, 71, 11),
+(75, 8, 9, 1),
+(76, 8, 7, 2),
+(77, 8, 22, 3),
+(78, 8, 6, 4),
+(79, 8, 1, 5),
+(80, 8, 3, 6),
+(81, 8, 12, 7),
+(82, 8, 10, 8),
+(83, 8, 2, 9),
+(84, 8, 4, 10),
+(85, 9, 12, 1),
+(86, 9, 6, 2),
+(87, 9, 1, 3),
+(88, 9, 5, 4),
+(89, 9, 8, 5),
+(90, 9, 2, 6),
+(91, 9, 4, 7),
+(92, 9, 3, 8),
+(93, 9, 11, 9),
+(94, 9, 7, 10),
+(95, 10, 8, 1),
+(96, 10, 1, 2),
+(97, 10, 12, 3),
+(98, 10, 4, 4),
+(99, 10, 7, 5),
+(100, 10, 22, 6),
+(101, 10, 6, 7),
+(102, 10, 20, 8),
+(103, 10, 9, 9),
+(104, 10, 15, 10),
+(105, 11, 41, 1),
+(106, 11, 37, 2),
+(107, 11, 22, 3),
+(108, 11, 35, 4),
+(109, 11, 33, 5),
+(110, 11, 47, 6),
+(111, 11, 69, 7),
+(112, 11, 19, 8),
+(113, 11, 26, 9),
+(114, 11, 45, 10),
+(115, 11, 21, 11),
+(116, 12, 69, 1),
+(117, 12, 36, 2),
+(118, 12, 12, 3),
+(119, 12, 42, 4),
+(120, 12, 30, 5),
+(121, 12, 40, 6),
+(122, 12, 25, 7),
+(123, 12, 41, 8),
+(124, 12, 28, 9),
+(125, 12, 43, 10),
+(126, 12, 16, 11),
+(127, 13, 26, 1),
+(128, 13, 67, 2),
+(129, 13, 16, 3),
+(130, 13, 37, 4),
+(131, 13, 7, 5),
+(132, 13, 35, 6),
+(133, 13, 45, 7),
+(134, 13, 46, 8),
+(135, 13, 28, 9),
+(136, 13, 25, 10),
+(137, 13, 17, 11),
+(148, 15, 13, 1),
+(149, 15, 7, 2),
+(150, 15, 6, 3),
+(151, 15, 9, 4),
+(152, 15, 22, 5),
+(153, 15, 10, 6),
+(154, 15, 12, 7),
+(155, 15, 20, 8),
+(156, 15, 8, 9),
+(157, 15, 2, 10),
+(158, 16, 3, 1),
+(159, 16, 22, 2),
+(160, 16, 6, 3),
+(161, 16, 4, 4),
+(162, 16, 20, 5),
+(163, 16, 12, 6),
+(164, 16, 15, 7),
+(165, 16, 2, 8),
+(166, 16, 9, 9),
+(167, 16, 8, 10),
+(168, 17, 12, 1),
+(169, 17, 22, 2),
+(170, 17, 3, 3),
+(171, 17, 7, 4),
+(172, 17, 2, 5),
+(173, 17, 13, 6),
+(174, 17, 5, 7),
+(175, 17, 8, 8),
+(176, 17, 6, 9),
+(177, 17, 1, 10),
+(178, 18, 22, 1),
+(179, 18, 10, 2),
+(180, 18, 8, 3),
+(181, 18, 7, 4),
+(182, 18, 2, 5),
+(183, 18, 20, 6),
+(184, 18, 6, 7),
+(185, 18, 15, 8),
+(186, 18, 1, 9),
+(187, 18, 4, 10),
+(188, 19, 3, 1),
+(189, 19, 1, 2),
+(190, 19, 5, 3),
+(191, 19, 8, 4),
+(192, 19, 13, 5),
+(193, 19, 15, 6),
+(194, 19, 10, 7),
+(195, 19, 9, 8),
+(196, 19, 12, 9),
+(197, 19, 22, 10),
+(198, 20, 41, 1),
+(199, 20, 30, 2),
+(200, 20, 47, 3),
+(201, 20, 21, 4),
+(202, 20, 25, 5),
+(203, 20, 39, 6),
+(204, 20, 27, 7),
+(205, 20, 43, 8),
+(206, 20, 32, 9),
+(207, 20, 15, 10),
+(208, 20, 16, 11),
+(209, 21, 21, 1),
+(210, 21, 27, 2),
+(211, 21, 20, 3),
+(212, 21, 67, 4),
+(213, 21, 32, 5),
+(214, 21, 47, 6),
+(215, 21, 35, 7),
+(216, 21, 45, 8),
+(217, 21, 29, 9),
+(218, 21, 33, 10),
+(219, 21, 31, 11),
+(220, 22, 33, 1),
+(221, 22, 45, 2),
+(222, 22, 13, 3),
+(223, 22, 38, 4),
+(224, 22, 70, 5),
+(225, 22, 16, 6),
+(226, 22, 28, 7),
+(227, 22, 21, 8),
+(228, 22, 66, 9),
+(229, 22, 35, 10),
+(230, 22, 18, 11),
+(231, 23, 41, 1),
+(232, 23, 23, 2),
+(233, 23, 38, 3),
+(234, 23, 18, 4),
+(235, 23, 67, 5),
+(236, 23, 16, 6),
+(237, 23, 32, 7),
+(238, 23, 46, 8),
+(239, 23, 45, 9),
+(240, 23, 25, 10),
+(241, 23, 9, 11),
+(242, 24, 11, 1),
+(243, 24, 18, 2),
+(244, 24, 30, 3),
+(245, 24, 47, 4),
+(246, 24, 69, 5),
+(247, 24, 45, 6),
+(248, 24, 35, 7),
+(249, 24, 39, 8),
+(250, 24, 19, 9),
+(251, 24, 36, 10),
+(252, 24, 43, 11),
+(253, 25, 10, 1),
+(254, 25, 11, 2),
+(255, 25, 5, 3),
+(256, 25, 15, 4),
+(257, 25, 9, 5),
+(258, 25, 6, 6),
+(259, 25, 22, 7),
+(260, 25, 3, 8),
+(261, 25, 1, 9),
+(262, 25, 12, 10),
+(263, 26, 4, 1),
+(264, 26, 10, 2),
+(265, 26, 1, 3),
+(266, 26, 12, 4),
+(267, 26, 11, 5),
+(268, 26, 20, 6),
+(269, 26, 22, 7),
+(270, 26, 2, 8),
+(271, 26, 8, 9),
+(272, 26, 6, 10),
+(273, 27, 11, 1),
+(274, 27, 15, 2),
+(275, 27, 6, 3),
+(276, 27, 22, 4),
+(277, 27, 5, 5),
+(278, 27, 20, 6),
+(279, 27, 1, 7),
+(280, 27, 13, 8),
+(281, 27, 7, 9),
+(282, 27, 12, 10),
+(283, 28, 6, 1),
+(284, 28, 11, 2),
+(285, 28, 7, 3),
+(286, 28, 12, 4),
+(287, 28, 13, 5),
+(288, 28, 15, 6),
+(289, 28, 4, 7),
+(290, 28, 8, 8),
+(291, 28, 10, 9),
+(292, 28, 5, 10),
+(293, 29, 12, 1),
+(294, 29, 6, 2),
+(295, 29, 4, 3),
+(296, 29, 1, 4),
+(297, 29, 9, 5),
+(298, 29, 15, 6),
+(299, 29, 3, 7),
+(300, 29, 8, 8),
+(301, 29, 13, 9),
+(302, 29, 7, 10);
 
 -- --------------------------------------------------------
 
@@ -870,6 +1255,22 @@ ALTER TABLE `rezultati`
   ADD KEY `nivo_id` (`nivo_id`);
 
 --
+-- Indexes for table `test_pokusaji`
+--
+ALTER TABLE `test_pokusaji`
+  ADD PRIMARY KEY (`test_pokusaj_id`),
+  ADD KEY `IX_test_pokusaji_korisnik_id` (`korisnik_id`),
+  ADD KEY `IX_test_pokusaji_nivo_id` (`nivo_id`);
+
+--
+-- Indexes for table `test_pokusaj_pitanja`
+--
+ALTER TABLE `test_pokusaj_pitanja`
+  ADD PRIMARY KEY (`test_pokusaj_pitanje_id`),
+  ADD KEY `IX_test_pokusaj_pitanja_test_pokusaj_id` (`test_pokusaj_id`),
+  ADD KEY `IX_test_pokusaj_pitanja_pitanje_id` (`pitanje_id`);
+
+--
 -- Indexes for table `uloge`
 --
 ALTER TABLE `uloge`
@@ -883,25 +1284,25 @@ ALTER TABLE `uloge`
 -- AUTO_INCREMENT for table `korisnici`
 --
 ALTER TABLE `korisnici`
-  MODIFY `korisnik_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=137;
+  MODIFY `korisnik_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=141;
 
 --
 -- AUTO_INCREMENT for table `kvizovi`
 --
 ALTER TABLE `kvizovi`
-  MODIFY `kviz_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=32;
+  MODIFY `kviz_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=33;
 
 --
 -- AUTO_INCREMENT for table `kviz_pitanja`
 --
 ALTER TABLE `kviz_pitanja`
-  MODIFY `kviz_pitanje_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=230;
+  MODIFY `kviz_pitanje_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=243;
 
 --
 -- AUTO_INCREMENT for table `lekcija`
 --
 ALTER TABLE `lekcija`
-  MODIFY `lekcija_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=72;
+  MODIFY `lekcija_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=74;
 
 --
 -- AUTO_INCREMENT for table `nivoi`
@@ -913,13 +1314,13 @@ ALTER TABLE `nivoi`
 -- AUTO_INCREMENT for table `odgovori`
 --
 ALTER TABLE `odgovori`
-  MODIFY `odgovor_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=393;
+  MODIFY `odgovor_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=395;
 
 --
 -- AUTO_INCREMENT for table `pitanja`
 --
 ALTER TABLE `pitanja`
-  MODIFY `pitanje_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=146;
+  MODIFY `pitanje_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=148;
 
 --
 -- AUTO_INCREMENT for table `poglavlje`
@@ -937,7 +1338,19 @@ ALTER TABLE `potpoglavlje`
 -- AUTO_INCREMENT for table `rezultati`
 --
 ALTER TABLE `rezultati`
-  MODIFY `rezultat_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=107;
+  MODIFY `rezultat_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=127;
+
+--
+-- AUTO_INCREMENT for table `test_pokusaji`
+--
+ALTER TABLE `test_pokusaji`
+  MODIFY `test_pokusaj_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
+
+--
+-- AUTO_INCREMENT for table `test_pokusaj_pitanja`
+--
+ALTER TABLE `test_pokusaj_pitanja`
+  MODIFY `test_pokusaj_pitanje_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=303;
 
 --
 -- AUTO_INCREMENT for table `uloge`
@@ -1004,6 +1417,20 @@ ALTER TABLE `potpoglavlje`
 ALTER TABLE `rezultati`
   ADD CONSTRAINT `rezultati_ibfk_1` FOREIGN KEY (`korisnik_id`) REFERENCES `korisnici` (`korisnik_id`) ON DELETE CASCADE,
   ADD CONSTRAINT `rezultati_ibfk_2` FOREIGN KEY (`nivo_id`) REFERENCES `nivoi` (`NivoId`);
+
+--
+-- Constraints for table `test_pokusaji`
+--
+ALTER TABLE `test_pokusaji`
+  ADD CONSTRAINT `FK_test_pokusaji_korisnici` FOREIGN KEY (`korisnik_id`) REFERENCES `korisnici` (`korisnik_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `FK_test_pokusaji_nivoi` FOREIGN KEY (`nivo_id`) REFERENCES `nivoi` (`NivoId`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `test_pokusaj_pitanja`
+--
+ALTER TABLE `test_pokusaj_pitanja`
+  ADD CONSTRAINT `FK_test_pokusaj_pitanja_pitanja` FOREIGN KEY (`pitanje_id`) REFERENCES `pitanja` (`pitanje_id`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `FK_test_pokusaj_pitanja_test_pokusaji` FOREIGN KEY (`test_pokusaj_id`) REFERENCES `test_pokusaji` (`test_pokusaj_id`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
